@@ -7,13 +7,59 @@ The interface only orchestrates and displays; all processing lives in src/medseg
 from __future__ import annotations
 
 import math
+import os
 import sys
+import time
 from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+_PROJECT_DIRS = tuple(os.path.normcase(str(ROOT / d)) + os.sep for d in ("app", "src"))
+_LOADED_AT = "_medseg_loaded_at"
+
+
+def _project_modules() -> dict[str, object]:
+    """Modules imported from app/ or src/ (this script itself excluded)."""
+    found = {}
+    for name, mod in list(sys.modules.items()):
+        path = getattr(mod, "__file__", None)
+        if name != "__main__" and path and os.path.normcase(os.path.abspath(path)).startswith(_PROJECT_DIRS):
+            found[name] = mod
+    return found
+
+
+def _forget_stale_project_modules() -> None:
+    """Re-import the project modules when their source changed on disk.
+
+    Streamlit re-reads this script at every run, but the modules it imports stay cached in
+    ``sys.modules``. Streamlit Community Cloud runs without a file watcher, so after a git push
+    the new script ran against the previous ``components.py`` (AttributeError on a name the
+    push had added) until the app was rebooted. If any project module is older than its file,
+    all of them are dropped, so that the imports below load one consistent, up-to-date version.
+    Cached results are kept: Streamlit keys them on the function's source, not on its object.
+    """
+    modules = _project_modules()
+    stale = any(
+        os.path.getmtime(mod.__file__) > getattr(mod, _LOADED_AT, math.inf)
+        for mod in modules.values()
+        if os.path.exists(mod.__file__)
+    )
+    if stale:
+        for name in modules:
+            del sys.modules[name]
+
+
+def _stamp_project_modules() -> None:
+    now = time.time()
+    for mod in _project_modules().values():
+        if not hasattr(mod, _LOADED_AT):
+            setattr(mod, _LOADED_AT, now)
+
+
+_forget_stale_project_modules()
 
 
 def _check_dependencies() -> None:
@@ -59,6 +105,8 @@ from medseg.pipeline import SegmentationResult, metrics_table  # noqa: E402
 from medseg.registry import CLASSICAL, PREPROCESSING, SHARED_POSTPROCESSING, methods_table  # noqa: E402
 from medseg.samples import load_catalog  # noqa: E402
 from medseg.segmentation.deep import discover_model_cards, tensorflow_available  # noqa: E402
+
+_stamp_project_modules()
 
 SAMPLES_DIR = ROOT / "data" / "samples"
 MODELS_DIR = ROOT / "models"
