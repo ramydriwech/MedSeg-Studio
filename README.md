@@ -235,7 +235,8 @@ medseg-studio/
 ├── CLAUDE.md                   instructions pour Claude Code
 ├── app/                        interface Streamlit, sans logique de traitement
 │   ├── streamlit_app.py        mise en page, onglets, vérification des dépendances
-│   ├── components.py           widgets générés depuis le registre, cache, graphiques
+│   ├── components.py           widgets générés depuis le registre, cache, graphiques, en-tête
+│   ├── assets/                 logo et icône (SVG)
 │   └── requirements.txt        dépendances pour Streamlit Community Cloud (avec tensorflow-cpu)
 ├── src/medseg/                 logique de traitement : fonctions pures, testables sans l'interface
 │   ├── io/                     chargement, normalisation (uint8, RGB), métadonnées (TP1)

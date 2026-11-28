@@ -108,35 +108,102 @@ def metrics_dataframe(rows: list[dict[str, Any]]) -> pd.DataFrame:
     return df.set_index("Méthode")
 
 
-def style_metrics(df: pd.DataFrame):
-    higher = [c for c in ("Dice", "IoU", "Précision", "Rappel") if c in df]
-    lower = [c for c in ("HD95 (px)", "Hausdorff (px)") if c in df]
-    fmt = {c: "{:.3f}" for c in higher}
-    fmt.update({c: "{:.1f}" for c in lower})
-    fmt["Temps (s)"] = "{:.3f}"
-    styler = df.style.format(fmt, na_rep="-")
-    if higher:
-        styler = styler.highlight_max(subset=higher, props="font-weight:600; background-color:rgba(46,160,110,.18)")
-    if lower:
-        styler = styler.highlight_min(subset=lower, props="font-weight:600; background-color:rgba(46,160,110,.18)")
-    return styler
+SCORE_COLUMNS = ("Dice", "IoU", "Précision", "Rappel")
+
+
+def metrics_table_view(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Metrics table for display: best Dice first, scores drawn as bars in [0, 1]."""
+    view = df.drop(columns=["Origine"], errors="ignore")
+    if "Dice" in view:
+        view = view.sort_values("Dice", ascending=False, kind="stable")
+    view = view.reset_index()  # displayed with hide_index=True
+    config: dict[str, Any] = {
+        "Méthode": st.column_config.TextColumn("Méthode", width="medium", pinned=True),
+        "Type": st.column_config.TextColumn("Type"),
+        "HD95 (px)": st.column_config.NumberColumn("HD95 (px)", format="%.1f", help="Plus bas = meilleur"),
+        "Hausdorff (px)": st.column_config.NumberColumn("Hausdorff (px)", format="%.1f", help="Plus bas = meilleur"),
+        "Aire (px)": st.column_config.NumberColumn("Aire (px)", format="%d"),
+        "Temps (s)": st.column_config.NumberColumn("Temps", format="%.3f s"),
+    }
+    for c in SCORE_COLUMNS:
+        config[c] = st.column_config.ProgressColumn(c, format="%.3f", min_value=0.0, max_value=1.0,
+                                                    help="Plus haut = meilleur", width="small")
+    return view, config
+
+
+def score_badge(name: str, value: float) -> str:
+    """Markdown badge coloured by quality (Dice / IoU in [0, 1])."""
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return f":gray-badge[{name} -]"
+    color = "green" if value >= 0.7 else "orange" if value >= 0.4 else "red"
+    return f":{color}-badge[{name} {value:.3f}]"
+
+
+KIND_BADGES = {
+    "Classique": ":blue-badge[:material/tune: Classique]",
+    "Deep learning": ":orange-badge[:material/neurology: Deep learning]",
+    "Référence TP4": ":violet-badge[:material/bookmark: Référence TP4]",
+}
+
+
+def hero(title: str, subtitle: str, chips: list[tuple[str, str]]) -> str:
+    """HTML banner at the top of the main page. ``chips`` = [(label, value), ...]."""
+    import html
+
+    chip_html = "".join(
+        f'<span class="ms-chip"><span class="ms-chip-k">{html.escape(k)}</span>{html.escape(v)}</span>'
+        for k, v in chips
+    )
+    return f"""
+<style>
+.ms-hero {{ background: radial-gradient(120% 140% at 100% 0%, #14B8A6 0%, #0F766E 38%, #0F1F2B 100%);
+  border-radius: 1rem; padding: 1.6rem 1.9rem 1.4rem; color: #F1F6F9; position: relative; overflow: hidden; }}
+.ms-hero::after {{ content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px;
+  border-radius: 50%; border: 2px solid rgba(255,255,255,.14); box-shadow: 0 0 0 28px rgba(255,255,255,.04); }}
+.ms-eyebrow {{ font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: #99F6E4; font-weight: 600; }}
+.ms-title {{ font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.85rem; font-weight: 800; line-height: 1.2;
+  margin: .35rem 0 .45rem; color: #FFFFFF; }}
+.ms-sub {{ font-size: .98rem; color: #CFE3E8; max-width: 52rem; margin: 0 0 1rem; }}
+.ms-chips {{ display: flex; flex-wrap: wrap; gap: .45rem; position: relative; z-index: 1; }}
+.ms-chip {{ background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); border-radius: 999px;
+  padding: .22rem .75rem; font-size: .82rem; color: #F1F6F9; }}
+.ms-chip-k {{ color: #99F6E4; margin-right: .4rem; font-weight: 600; }}
+</style>
+<div class="ms-hero">
+  <div class="ms-eyebrow">Segmentation d'images médicales</div>
+  <div class="ms-title">{html.escape(title)}</div>
+  <p class="ms-sub">{html.escape(subtitle)}</p>
+  <div class="ms-chips">{chip_html}</div>
+</div>"""
+
+
+FOOTER = """
+<div style="margin-top:2.5rem;padding-top:1rem;border-top:1px solid #DCE3E8;font-size:.82rem;color:#5B6B77;
+            display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:space-between">
+  <span><b>MedSeg Studio</b> · mini-projet de l'atelier <i>Applications en imagerie médicale</i>, SUP'COM 2026-2027</span>
+  <a href="https://github.com/ramydriwech/medseg-studio" target="_blank" style="color:#0F766E">Code source sur GitHub</a>
+</div>"""
 
 
 TYPE_COLORS = alt.Scale(
     domain=["Classique", "Deep learning", "Référence TP4"],
-    range=["#4C78A8", "#E45756", "#B279A2"],
+    range=["#3B6EA8", "#E4572E", "#8E6BBF"],
 )
 
 
 def bar_chart(df: pd.DataFrame, column: str, title: str, fmt: str = ".3f", ascending: bool = False) -> alt.Chart:
-    """Horizontal bar chart, one bar per method, sorted best first, value labels at the end."""
+    """Horizontal bar chart, one bar per method, sorted best first, value labels at the end.
+
+    The order is computed here and passed explicitly: a ``sort="-x"`` encoding is not kept
+    by Vega-Lite once the bars and the labels are layered, which left the bars unsorted.
+    """
     data = df.reset_index()[["Méthode", "Type", column]].dropna()
-    sort = "x" if ascending else "-x"
+    order = data.sort_values(column, ascending=ascending, kind="stable")["Méthode"].tolist()
     base = alt.Chart(data).encode(
-        y=alt.Y("Méthode:N", sort=sort, title=None, axis=alt.Axis(labelLimit=220)),
+        y=alt.Y("Méthode:N", sort=order, title=None, axis=alt.Axis(labelLimit=220)),
         x=alt.X(f"{column}:Q", title=title),
     )
-    bars = base.mark_bar(cornerRadiusEnd=3).encode(
+    bars = base.mark_bar(cornerRadiusEnd=4).encode(
         color=alt.Color("Type:N", scale=TYPE_COLORS, legend=alt.Legend(orient="bottom", title=None)),
         tooltip=["Méthode", "Type", alt.Tooltip(f"{column}:Q", format=fmt)],
     )

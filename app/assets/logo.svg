@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 48" width="236" height="48">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14B8A6"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#g)"/>
+  <circle cx="24" cy="24" r="14" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M24 13.5c4.2 0 6.2 4.6 5.6 9.2-.6 4.4-3 9.6-5.6 11.8-2.6-2.2-5-7.4-5.6-11.8-.6-4.6 1.4-9.2 5.6-9.2z"
+        fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M10 24h4M34 24h4" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/>
+  <text x="58" y="31" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="700"
+        fill="#F1F6F9" letter-spacing="-0.3">MedSeg</text>
+  <text x="147" y="31" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="400"
+        fill="#5EEAD4" letter-spacing="-0.3">Studio</text>
+</svg>

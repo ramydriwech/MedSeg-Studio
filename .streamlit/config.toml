@@ -1,6 +1,34 @@
 [theme]
-primaryColor = "#0F766E"
 base = "light"
+primaryColor = "#0F766E"
+backgroundColor = "#F6F8FA"
+secondaryBackgroundColor = "#EDF2F4"
+textColor = "#14232E"
+borderColor = "#DCE3E8"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+buttonRadius = "0.5rem"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap, sans-serif"
+headingFontWeights = [800, 700, 700, 600, 600, 600]
+headingFontSizes = ["2.4rem", "1.75rem", "1.4rem", "1.15rem", "1.02rem", "0.92rem"]
+baseFontSize = 15
+metricValueFontSize = "1.9rem"
+metricValueFontWeight = 700
+linkColor = "#0F766E"
+dataframeHeaderBackgroundColor = "#EDF2F4"
+# Same hues as the method types in the charts: classical = slate blue, deep learning = coral,
+# TP4 reference = violet, then teal / amber for anything else.
+chartCategoricalColors = ["#3B6EA8", "#E4572E", "#8E6BBF", "#0F766E", "#D99A21", "#6B7B8C"]
+
+[theme.sidebar]
+backgroundColor = "#0F1F2B"
+secondaryBackgroundColor = "#1A2F3D"
+textColor = "#E4EDF2"
+primaryColor = "#2DD4BF"
+borderColor = "#27404F"
+linkColor = "#5EEAD4"
+dataframeHeaderBackgroundColor = "#1A2F3D"
 
 [server]
 maxUploadSize = 200

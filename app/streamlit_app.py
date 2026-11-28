@@ -66,6 +66,8 @@ CONTOUR_COLORS = [(230, 25, 75), (60, 180, 75), (255, 225, 25), (0, 130, 200), (
                   (145, 30, 180), (70, 240, 240), (240, 50, 230), (210, 245, 60), (250, 190, 212)]
 
 st.set_page_config(page_title="MedSeg Studio · imagerie médicale", page_icon=":material/biotech:", layout="wide")
+ASSETS = Path(__file__).resolve().parent / "assets"
+st.logo(str(ASSETS / "logo.svg"), icon_image=str(ASSETS / "icon.svg"), size="large")
 
 
 @st.cache_data(show_spinner=False)
@@ -82,7 +84,6 @@ loaded = None
 gt_source = None
 
 with st.sidebar:
-    st.title("MedSeg Studio")
     st.caption("Comparer les méthodes de segmentation d'images médicales : approches classiques vs deep learning, "
                "métriques à l'appui.")
 
@@ -129,10 +130,11 @@ with st.sidebar:
             pre_params[k] = ui.render_params(spec, "pre")
 
     st.subheader("3 · Segmentation conventionnelle", divider="gray")
-    cl_keys = st.multiselect(
-        "Méthodes", list(CLASSICAL), default=["otsu", "kmeans", "meanshift", "watershed", "chanvese"],
+    cl_keys = st.pills(
+        "Méthodes", list(CLASSICAL), selection_mode="multi",
+        default=["otsu", "kmeans", "meanshift", "watershed", "chanvese"],
         format_func=lambda k: CLASSICAL[k].label,
-    )
+    ) or []
     cl_params = {}
     for k in cl_keys:
         spec = CLASSICAL[k]
@@ -155,9 +157,9 @@ with st.sidebar:
     elif not available:
         st.info("Aucun modèle avec poids. Voir l'onglet « Modèles DL ».")
     else:
-        dl_ids = st.multiselect("Modèles", [c.id for c in available],
-                                default=[c.id for c in available if c.selected_by_default],
-                                format_func=lambda i: next(c.name for c in cards if c.id == i))
+        dl_ids = st.pills("Modèles", [c.id for c in available], selection_mode="multi",
+                          default=[c.id for c in available if c.selected_by_default],
+                          format_func=lambda i: next(c.name for c in cards if c.id == i)) or []
     if missing:
         st.caption("Poids absents : " + ", ".join(c.name for c in missing) + " → onglet « Modèles DL ».")
     dl_threshold = st.slider("Seuil de décision", 0.05, 0.95, 0.5, 0.05, help="TP4 : 0,5")
@@ -170,11 +172,14 @@ with st.sidebar:
 # ======================================================================================
 # Main page
 # ======================================================================================
-st.title("Analyse et segmentation d'images médicales")
-st.caption("Approches conventionnelles (TP2, TP3) et apprentissage profond (TP4) · Atelier imagerie médicale, SUP'COM")
+HERO_TITLE = "Quelle méthode segmente le mieux votre image ?"
+HERO_SUB = ("Réglez le prétraitement, lancez les méthodes classiques (TP2, TP3) et le U-Net (TP4), "
+            "puis comparez-les sur Dice, IoU, distances de Hausdorff et temps de calcul.")
 
 if loaded is None:
+    st.html(ui.hero(HERO_TITLE, HERO_SUB, [("Étape 1", "choisissez ou importez une image")]))
     st.info("Choisissez une image d'exemple ou importez une image dans le panneau de gauche.", icon=":material/upload:")
+    st.html(ui.FOOTER)
     st.stop()
 
 image = loaded.image
@@ -223,20 +228,33 @@ mdf = ui.metrics_dataframe(rows)
 
 # ---- headline -------------------------------------------------------------------------
 h, w = image.shape[:2]
+chips = [
+    ("Image", loaded.name),
+    ("Modalité", sample.modality if sample is not None else f"image importée {w}×{h}"),
+    ("Vérité terrain", "oui" if gt is not None else "non"),
+    ("Prétraitement", " → ".join(PREPROCESSING[k].label for k in pre_keys) or "aucun"),
+]
+st.html(ui.hero(HERO_TITLE, HERO_SUB, chips))
+
 c1, c2, c3, c4 = st.columns(4)
-c1.metric(f"Image ({'couleur' if image.ndim == 3 else 'niveaux de gris'})", f"{w} × {h}")
-c2.metric("Méthodes comparées", len(results))
+c1.metric(f"Image ({'couleur' if image.ndim == 3 else 'niveaux de gris'})", f"{w} × {h}", border=True)
+n_cl = sum(r.kind == "Classique" for r in results)
+c2.metric("Méthodes comparées", len(results), border=True,
+          help=f"{n_cl} classique(s), {len(results) - n_cl} deep learning ou référence")
 fair = [r.label for r in results if not r.info.get("in_sample")]
 if gt is not None and fair:
     best = mdf.loc[fair, "Dice"].idxmax()
-    c3.metric(f"Meilleur Dice · {best}", f"{mdf.loc[best, 'Dice']:.3f}",
+    c3.metric(f"Meilleur Dice · {best}", f"{mdf.loc[best, 'Dice']:.3f}", border=True,
               help="Les résultats marqués ⚠ (image vue à l'entraînement) sont exclus.")
-    c4.metric(f"Vérité terrain · {100 * gt.mean():.2f} % de l'image", f"{int(gt.sum())} px")
+    c4.metric("Vérité terrain", f"{int(gt.sum()):,} px".replace(",", " "), border=True,
+              help=f"{100 * gt.mean():.2f} % de l'image")
 else:
-    c3.metric("Meilleur Dice", "-", help="Pas de vérité terrain")
-    c4.metric("Prétraitement", " → ".join(PREPROCESSING[k].label for k in pre_keys) or "aucun")
+    c3.metric("Meilleur Dice", "-", border=True, help="Pas de vérité terrain : importez un masque pour l'obtenir.")
+    c4.metric("Vérité terrain", "aucune", border=True)
 
-tabs = st.tabs(["Image", "Prétraitement", "Segmentations", "Comparaison", "Export", "Modèles DL", "Méthodes & TPs"])
+tabs = st.tabs([":material/image: Image", ":material/auto_fix_high: Prétraitement", ":material/layers: Segmentations",
+                ":material/leaderboard: Comparaison", ":material/download: Export", ":material/neurology: Modèles DL",
+                ":material/menu_book: Méthodes & TPs"])
 
 # ---- Image --------------------------------------------------------------------------
 with tabs[0]:
@@ -247,13 +265,15 @@ with tabs[0]:
         st.image(disp, width="stretch", caption=loaded.name)
     with right:
         if sample is not None:
-            st.markdown(f"**Modalité** · {sample.modality}")
-            st.markdown(f"**Provenance** · {sample.source}")
-            st.info(sample.notes, icon=":material/info:")
+            with st.container(border=True):
+                st.markdown(f":material/stethoscope: **Modalité** · {sample.modality}")
+                st.markdown(f":material/source: **Provenance** · {sample.source}")
+                st.caption(sample.notes)
         meta = describe_image(loaded)
-        st.dataframe(pd.DataFrame({"Valeur": [str(v) for v in meta.values()]}, index=list(meta.keys())),
-                     width="stretch")
-        st.caption("Histogramme des intensités (TP1)")
+        st.markdown("##### :material/info: Métadonnées")
+        st.dataframe(pd.DataFrame({"Propriété": list(meta.keys()), "Valeur": [str(v) for v in meta.values()]}),
+                     width="stretch", hide_index=True)
+        st.markdown("##### :material/bar_chart: Histogramme des intensités (TP1)")
         st.altair_chart(ui.histogram_chart(histogram(image)), width="stretch")
 
 # ---- Preprocessing ---------------------------------------------------------------------
@@ -290,10 +310,11 @@ with tabs[2]:
         alpha = cc2.slider("Transparence du masque", 0.0, 1.0, 0.45, 0.05)
         if view.startswith("Erreurs"):
             st.caption(":green[■] vrais positifs · :red[■] faux positifs · :blue[■] faux négatifs")
-        grid = st.columns(3)
-        panels: list[tuple[str, np.ndarray, str]] = []
+        grid = st.columns(3, gap="medium")
+        panels: list[tuple[str, np.ndarray, str, str]] = []
         if gt is not None:
-            panels.append(("Vérité terrain", viz.overlay_mask(image, gt, viz.PALETTE["gt"], alpha), "référence"))
+            panels.append(("Vérité terrain", viz.overlay_mask(image, gt, viz.PALETTE["gt"], alpha),
+                           ":green-badge[:material/verified: Référence]", "Masque annoté"))
         for r in results:
             if view == "Masque binaire":
                 pic = viz.mask_to_png_array(r.mask)
@@ -309,13 +330,15 @@ with tabs[2]:
                     pic = viz.mask_to_png_array(r.mask)
             else:
                 pic = viz.overlay_mask(image, r.mask, viz.PALETTE["mask"], alpha)
-            cap = r.origin if math.isnan(r.seconds) else f"{r.origin} · {ui.fmt_seconds(r.seconds)}"
+            badges = [ui.KIND_BADGES.get(r.kind, f":gray-badge[{r.kind}]")]
             if gt is not None:
-                cap += f" · Dice {dice(r.mask, gt):.3f}"
-            panels.append((r.label, pic, cap))
-        for i, (title, pic, cap) in enumerate(panels):
-            with grid[i % 3]:
-                st.markdown(f"**{title}**")
+                badges.append(ui.score_badge("Dice", dice(r.mask, gt)))
+            if not math.isnan(r.seconds):
+                badges.append(f":gray-badge[:material/timer: {ui.fmt_seconds(r.seconds)}]")
+            panels.append((r.label, pic, " ".join(badges), r.origin))
+        for i, (title, pic, badges, cap) in enumerate(panels):
+            with grid[i % 3].container(border=True):
+                st.markdown(f"**{title}**  \n{badges}")
                 st.image(pic, caption=cap, width="stretch")
         for r in results:
             for n in r.warnings:
@@ -333,17 +356,23 @@ with tabs[3]:
             st.info("Pas de vérité terrain : seules l'aire et le temps sont comparés, ainsi que l'accord "
                     "entre méthodes (comme au TP3, EX3). Importez un masque pour obtenir Dice, IoU, précision, "
                     "rappel et distances de Hausdorff.", icon=":material/info:")
-        st.dataframe(ui.style_metrics(mdf), width="stretch")
+        st.markdown("##### :material/table_chart: Tableau des métriques" + (" · classé par Dice" if gt is not None else ""))
+        view, colcfg = ui.metrics_table_view(mdf)
+        st.dataframe(view, column_config=colcfg, width="stretch", hide_index=True)
         if gt is not None:
             a, b = st.columns(2, gap="large")
-            a.altair_chart(ui.bar_chart(mdf, "Dice", "Dice (plus haut = meilleur)"), width="stretch")
+            with a.container(border=True):
+                st.markdown("**Dice** · plus haut = meilleur")
+                st.altair_chart(ui.bar_chart(mdf, "Dice", "Dice"), width="stretch")
             if mdf["HD95 (px)"].notna().any():
-                b.altair_chart(ui.bar_chart(mdf, "HD95 (px)", "HD95 en pixels (plus bas = meilleur)", ".1f",
-                                            ascending=True), width="stretch")
+                with b.container(border=True):
+                    st.markdown("**HD95** · plus bas = meilleur")
+                    st.altair_chart(ui.bar_chart(mdf, "HD95 (px)", "HD95 (px)", ".1f", ascending=True), width="stretch")
         timed_df = mdf[mdf["Temps (s)"].notna()] if "Temps (s)" in mdf else mdf
         if len(timed_df):
-            st.altair_chart(ui.bar_chart(timed_df, "Temps (s)", "Temps d'exécution en secondes (plus bas = plus rapide)",
-                                         ".2f", ascending=True), width="stretch")
+            with st.container(border=True):
+                st.markdown("**Temps d'exécution** · plus bas = plus rapide")
+                st.altair_chart(ui.bar_chart(timed_df, "Temps (s)", "Secondes", ".2f", ascending=True), width="stretch")
         st.caption("Temps mesurés avec time.perf_counter ; méthodes classiques : méthode + post-traitement ; "
                    "DL : redimensionnement + inférence CPU. Résultats mis en cache : le temps affiché est celui "
                    "du premier calcul.")
@@ -361,7 +390,7 @@ with tabs[3]:
             st.markdown("##### Accord entre méthodes (Dice deux à deux)")
             names = [r.label for r in results]
             agree = pd.DataFrame([[dice(a.mask, b.mask) for b in results] for a in results], index=names, columns=names)
-            st.dataframe(agree.style.format("{:.2f}").background_gradient(cmap="Greens", vmin=0, vmax=1), width="stretch")
+            st.dataframe(agree.style.format("{:.2f}").background_gradient(cmap="BuGn", vmin=0, vmax=1), width="stretch")
             st.caption("Un accord élevé n'implique pas l'exactitude (TP3, discussion) : deux méthodes peuvent "
                        "se tromper de la même façon.")
 
@@ -445,3 +474,5 @@ with tabs[6]:
 - **Métriques** : divisions par zéro (TP3) gérées ; l'accuracy n'est pas affichée (99,5 % pour un modèle qui ne
   prédit rien, TP4).
 """)
+
+st.html(ui.FOOTER)
