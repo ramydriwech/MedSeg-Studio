@@ -64,13 +64,16 @@ def origin_badge(spec_origin: str, from_tp: bool) -> str:
 
 # --------------------------------------------------------------------------------------
 # Cached computations (the cache key includes the image and every parameter)
+# The cache is shared by every visitor of a deployed app (one process): the bounds keep it
+# well under the memory limit of Streamlit Community Cloud (a classical result holds a
+# label map + a mask, ~1.5 MB for a 640x480 image).
 # --------------------------------------------------------------------------------------
-@st.cache_data(show_spinner=False, max_entries=64)
+@st.cache_data(show_spinner=False, max_entries=32)
 def cached_preprocessing(image: np.ndarray, steps: tuple[tuple[str, tuple], ...]):
     return run_preprocessing(image, [(k, dict(p)) for k, p in steps])
 
 
-@st.cache_data(show_spinner=False, max_entries=256)
+@st.cache_data(show_spinner=False, max_entries=64)
 def cached_classical(image: np.ndarray, key: str, params: tuple, shared: tuple):
     return run_classical(image, key, dict(params), dict(shared))
 
@@ -80,7 +83,7 @@ def load_segmenter(card_id: str, weights_mtime: float, _card: ModelCard) -> Kera
     return KerasSegmenter(_card)
 
 
-@st.cache_data(show_spinner=False, max_entries=64)
+@st.cache_data(show_spinner=False, max_entries=32)
 def cached_deep(image: np.ndarray, card_id: str, weights_mtime: float, threshold: float, _card: ModelCard):
     return run_deep(image, load_segmenter(card_id, weights_mtime, _card), threshold)
 

@@ -1,0 +1,19 @@
+# Dependencies for Streamlit Community Cloud ONLY.
+# Community Cloud reads the requirements file next to the entrypoint (app/) before the one
+# at the repository root, so this file replaces requirements.txt + requirements-dl.txt there.
+# Local installs (run.bat / run.sh) keep using the root files, where TensorFlow is optional.
+#
+# tensorflow-cpu: same inference as `tensorflow` (the cloud has no GPU), wheel 274 MB
+# instead of 573 MB -> faster build, less disk. Python 3.10 - 3.13 (Cloud default: 3.12).
+numpy>=1.26
+opencv-python-headless>=4.9
+scikit-image>=0.22
+scikit-learn>=1.4
+scipy>=1.11
+pandas>=2.1
+Pillow>=10.0
+matplotlib>=3.8
+streamlit>=1.50
+altair>=5.0
+tensorflow-cpu>=2.16
+h5py>=3.10

@@ -43,6 +43,28 @@ L'application s'ouvre sur http://localhost:8501 avec l'image `frame442` et sa v�
 | « TensorFlow n'est pas installé » dans l'application | `requirements-dl.txt` a échoué (souvent une version de Python non supportée) : utiliser Python 3.11 ou 3.12. Le reste de l'application fonctionne sans TensorFlow. |
 | Le port 8501 est occupé | `python -m streamlit run app/streamlit_app.py --server.port 8502` |
 
+## Déploiement sur Streamlit Community Cloud
+
+Le dépôt se déploie tel quel. Sur [share.streamlit.io](https://share.streamlit.io) → *Create app* :
+
+| Champ | Valeur |
+|---|---|
+| Repository | `ramydriwech/medseg-app` |
+| Branch | `main` |
+| Main file path | `app/streamlit_app.py` |
+| Advanced settings → Python version | **3.12** (3.10 à 3.13 possibles ; pas 3.14, non supporté par TensorFlow) |
+
+Community Cloud installe le fichier de dépendances situé à côté du point d'entrée,
+`app/requirements.txt`, avant celui de la racine. Ce fichier ajoute `tensorflow-cpu` (le cloud n'a
+pas de GPU ; wheel deux fois plus léger que `tensorflow`) aux dépendances de `requirements.txt`. Les
+installations locales (`run.bat`, `run.sh`) continuent d'utiliser les fichiers de la racine, où
+TensorFlow reste facultatif. Si vous ajoutez une dépendance, ajoutez-la **dans les deux fichiers**.
+
+Le premier déploiement prend quelques minutes (TensorFlow). Ensuite, l'application démarre en
+une trentaine de secondes après une mise en veille, et utilise environ 620 Mo de mémoire avec
+TensorFlow et les deux U-Net. Les caches de résultats sont bornés, car ils sont partagés par
+tous les visiteurs.
+
 ## Utilisation
 
 Le panneau de gauche décrit la chaîne de traitement, dans l'ordre.
@@ -204,7 +226,8 @@ medseg-app/
 ├── CLAUDE.md                   instructions pour Claude Code
 ├── app/                        interface Streamlit, sans logique de traitement
 │   ├── streamlit_app.py        mise en page, onglets, vérification des dépendances
-│   └── components.py           widgets générés depuis le registre, cache, graphiques
+│   ├── components.py           widgets générés depuis le registre, cache, graphiques
+│   └── requirements.txt        dépendances pour Streamlit Community Cloud (avec tensorflow-cpu)
 ├── src/medseg/                 logique de traitement : fonctions pures, testables sans l'interface
 │   ├── io/                     chargement, normalisation (uint8, RGB), métadonnées (TP1)
 │   ├── preprocessing/          smoothing.py (TP2/TP3), contrast.py (CLAHE), noise.py (TP2)
