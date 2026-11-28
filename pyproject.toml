@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "medseg"
 version = "1.0.0"
-description = "Prétraitement et segmentation d'images médicales (méthodes des TPs de l'atelier imagerie médicale, SUP'COM)"
+description = "MedSeg Studio : comparer les méthodes de segmentation d'images médicales (méthodes des TPs de l'atelier imagerie médicale, SUP'COM)"
 requires-python = ">=3.10"
 dependencies = [
   "numpy>=1.26", "opencv-python-headless>=4.9", "scikit-image>=0.22", "scikit-learn>=1.4",

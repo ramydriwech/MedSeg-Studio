@@ -1,10 +1,18 @@
-# MedSeg — analyse et segmentation d'images médicales
+# MedSeg Studio
+
+**Comparer les méthodes de segmentation d'images médicales : approches classiques vs deep learning, métriques à l'appui.**
 
 Application web (Streamlit) du mini-projet de l'atelier *Applications en imagerie médicale*
 (SUP'COM, 2026-2027). Elle couvre le prétraitement, la segmentation conventionnelle, la
 segmentation par deep learning (U-Net du TP4, poids originaux) et la comparaison des résultats.
 **Toutes les méthodes proviennent des TPs.** Les deux ajouts (CLAHE, Chan-Vese) et chaque
 correction d'un TP sont signalés explicitement.
+
+Les méthodes classiques s'appliquent à toute image médicale (endoscopie, IRM, radiographie,
+ou une image importée). Le U-Net fourni n'a été entraîné que sur l'endoscopie laryngée
+(segmentation de la glotte) : l'application le signale quand l'image sort de ce domaine.
+D'autres modèles s'ajoutent sans toucher au code, avec un dossier `models/<id>/` et sa fiche
+`model_card.json`.
 
 ## Installation et lancement
 
@@ -49,9 +57,10 @@ Le dépôt se déploie tel quel. Sur [share.streamlit.io](https://share.streamli
 
 | Champ | Valeur |
 |---|---|
-| Repository | `ramydriwech/medseg-app` |
+| Repository | `ramydriwech/medseg-studio` |
 | Branch | `main` |
 | Main file path | `app/streamlit_app.py` |
+| App URL | `medseg-studio` → `medseg-studio.streamlit.app` (si le sous-domaine est libre) |
 | Advanced settings → Python version | **3.12** (3.10 à 3.13 possibles ; pas 3.14, non supporté par TensorFlow) |
 
 Community Cloud installe le fichier de dépendances situé à côté du point d'entrée,
@@ -219,7 +228,7 @@ Dice moyen sur les frames du TP4, stratifié par taille de glotte :
 ## Architecture
 
 ```
-medseg-app/
+medseg-studio/
 ├── run.bat / run.sh            installation (1re fois) + lancement
 ├── requirements.txt            dépendances (cœur, interface, tests)
 ├── requirements-dl.txt         TensorFlow (facultatif)

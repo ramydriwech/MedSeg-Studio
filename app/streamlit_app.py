@@ -1,4 +1,4 @@
-"""MedSeg - web interface (Streamlit).
+"""MedSeg Studio - web interface (Streamlit).
 
 Run from the project root:  streamlit run app/streamlit_app.py
 The interface only orchestrates and displays; all processing lives in src/medseg.
@@ -31,7 +31,7 @@ def _check_dependencies() -> None:
     if missing:
         import streamlit as st
 
-        st.set_page_config(page_title="MedSeg · dépendances manquantes", page_icon=":material/build:")
+        st.set_page_config(page_title="MedSeg Studio · dépendances manquantes", page_icon=":material/build:")
         st.error(f"Paquets manquants dans l'interpréteur Python utilisé : {', '.join(missing)}")
         st.markdown(
             f"Interpréteur actuel : `{sys.executable}`\n\n"
@@ -65,7 +65,7 @@ MODELS_DIR = ROOT / "models"
 CONTOUR_COLORS = [(230, 25, 75), (60, 180, 75), (255, 225, 25), (0, 130, 200), (245, 130, 48),
                   (145, 30, 180), (70, 240, 240), (240, 50, 230), (210, 245, 60), (250, 190, 212)]
 
-st.set_page_config(page_title="MedSeg · imagerie médicale", page_icon=":material/biotech:", layout="wide")
+st.set_page_config(page_title="MedSeg Studio · imagerie médicale", page_icon=":material/biotech:", layout="wide")
 
 
 @st.cache_data(show_spinner=False)
@@ -82,8 +82,9 @@ loaded = None
 gt_source = None
 
 with st.sidebar:
-    st.title("MedSeg")
-    st.caption("Prétraitement et segmentation d'images médicales : méthodes des TPs, classiques vs deep learning.")
+    st.title("MedSeg Studio")
+    st.caption("Comparer les méthodes de segmentation d'images médicales : approches classiques vs deep learning, "
+               "métriques à l'appui.")
 
     st.subheader("1 · Image", divider="gray")
     mode = st.radio("Source", ["Exemple des TPs", "Importer une image"], horizontal=True, label_visibility="collapsed")
