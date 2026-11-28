@@ -359,6 +359,7 @@ with tabs[3]:
         st.markdown("##### :material/table_chart: Tableau des métriques" + (" · classé par Dice" if gt is not None else ""))
         view, colcfg = ui.metrics_table_view(mdf)
         st.dataframe(view, column_config=colcfg, width="stretch", hide_index=True)
+        st.markdown(ui.TYPE_LEGEND, unsafe_allow_html=True)
         if gt is not None:
             a, b = st.columns(2, gap="large")
             with a.container(border=True):

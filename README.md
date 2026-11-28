@@ -1,32 +1,109 @@
+<div align="center">
+
+<img src="app/assets/icon.svg" width="76" alt="Logo MedSeg Studio">
+
 # MedSeg Studio
 
-**Comparer les méthodes de segmentation d'images médicales : approches classiques vs deep learning, métriques à l'appui.**
+**Comparer les méthodes de segmentation d'images médicales :<br>approches classiques vs deep learning, métriques à l'appui.**
 
-Application web (Streamlit) du mini-projet de l'atelier *Applications en imagerie médicale*
-(SUP'COM, 2026-2027). Elle couvre le prétraitement, la segmentation conventionnelle, la
-segmentation par deep learning (U-Net du TP4, poids originaux) et la comparaison des résultats.
-**Toutes les méthodes proviennent des TPs.** Les deux ajouts (CLAHE, Chan-Vese) et chaque
-correction d'un TP sont signalés explicitement.
+[![Ouvrir dans Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://medseg-studio.streamlit.app)
+&nbsp;
+![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-2.16%2B-FF6F00?logo=tensorflow&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-47%20pytest-0F766E)
 
-Les méthodes classiques s'appliquent à toute image médicale (endoscopie, IRM, radiographie,
-ou une image importée). Le U-Net fourni n'a été entraîné que sur l'endoscopie laryngée
-(segmentation de la glotte) : l'application le signale quand l'image sort de ce domaine.
-D'autres modèles s'ajoutent sans toucher au code, avec un dossier `models/<id>/` et sa fiche
-`model_card.json`.
+[**Essayer l'application**](https://medseg-studio.streamlit.app) ·
+[Fonctionnalités](#fonctionnalités) ·
+[Démarrage rapide](#démarrage-rapide) ·
+[Résultats](#résultats) ·
+[Méthodes](#méthodes-et-tp-dorigine)
 
-## Installation et lancement
+<img src="docs/demo.gif" width="100%" alt="Démonstration de MedSeg Studio : choix d'une image, segmentations, carte d'erreurs, comparaison des métriques, U-Net sur le TP4 et IRM">
 
-Python **3.11 ou 3.12** recommandé (versions supportées par TensorFlow).
+<sub>Démonstration en 6 étapes · <a href="docs/demo.mp4">version vidéo (MP4)</a></sub>
 
-**Méthode simple** : le script crée un environnement `.venv`, installe les dépendances au premier
-lancement puis démarre l'application.
+</div>
+
+---
+
+## À propos
+
+MedSeg Studio est l'application web du mini-projet de l'atelier *Applications en imagerie
+médicale* (SUP'COM, 2026-2027). Sur une même image, elle enchaîne le prétraitement, six méthodes
+de segmentation classiques et un U-Net, puis les compare sur des métriques objectives.
+
+- **Toutes les méthodes proviennent des TPs.** Les deux ajouts (CLAHE, Chan-Vese) et chaque
+  correction apportée à un TP sont signalés explicitement, dans l'interface comme ici.
+- **Les méthodes classiques s'appliquent à toute image médicale** : endoscopie, IRM,
+  radiographie, ou une image importée (PNG, JPG, BMP, TIFF).
+- **Le U-Net fourni n'a été entraîné que sur l'endoscopie laryngée** (segmentation de la glotte).
+  L'application le signale quand l'image sort de ce domaine. D'autres modèles s'ajoutent sans
+  toucher au code, avec un dossier `models/<id>/` et sa fiche `model_card.json`.
+
+## Fonctionnalités
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/apercu.webp" alt="Vue d'ensemble"></td>
+    <td width="50%"><img src="docs/screenshots/segmentations.webp" alt="Segmentations côte à côte"></td>
+  </tr>
+  <tr>
+    <td><b>Vue d'ensemble</b> · image, vérité terrain superposée, métadonnées et histogramme</td>
+    <td><b>Segmentations côte à côte</b> · chaque méthode avec son Dice et son temps de calcul</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/carte-erreurs.webp" alt="Carte d'erreurs"></td>
+    <td><img src="docs/screenshots/comparaison.webp" alt="Comparaison des métriques"></td>
+  </tr>
+  <tr>
+    <td><b>Carte d'erreurs</b> · vrais positifs, faux positifs et faux négatifs en couleur</td>
+    <td><b>Comparaison</b> · Dice, IoU, précision, rappel, HD95, Hausdorff et temps, classés</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/tp4-unet.webp" alt="U-Net dans son domaine"></td>
+    <td><img src="docs/screenshots/irm.webp" alt="Segmentation d'une IRM"></td>
+  </tr>
+  <tr>
+    <td><b>Dans le domaine du TP4</b> · le U-Net et les méthodes classiques au coude à coude</td>
+    <td><b>Au-delà de l'endoscopie</b> · les méthodes classiques sur une IRM cérébrale</td>
+  </tr>
+</table>
+
+Le panneau de gauche suit la chaîne de traitement, dans l'ordre :
+
+1. **Image** : une image d'exemple (extraite des comptes rendus et notebooks des TPs) ou une
+   image importée, avec un masque de vérité terrain facultatif.
+2. **Prétraitement** : les étapes s'appliquent dans l'ordre de sélection, et chaque paramètre a son curseur.
+3. **Segmentation conventionnelle** : choix des méthodes et de leurs paramètres. Le
+   *post-traitement commun* s'applique à l'identique à toutes les méthodes.
+4. **Deep learning** : choix des modèles et du seuil de décision. Par défaut, le modèle reçoit
+   l'image brute, comme à l'entraînement.
+
+| Onglet | Contenu |
+|---|---|
+| Image | image, vérité terrain superposée, métadonnées, histogramme (TP1) |
+| Prétraitement | image après chaque étape, plus l'effet mesuré : corrélation, EQM, PSNR et IMN (TP5) |
+| Segmentations | résultats côte à côte. Quatre affichages : superposition (transparence réglable), carte d'erreurs VP/FP/FN, masque binaire, régions avant post-traitement (TP3) ou carte de probabilité (DL) |
+| Comparaison | tableau Dice / IoU / précision / rappel / HD95 / Hausdorff / temps, graphiques, contours superposés (TP2), accord entre méthodes (TP3) |
+| Export | ZIP regroupant les masques PNG, `metrics.csv` et `config.json` (tous les paramètres) ; CSV ; masques individuels |
+| Modèles DL | fiche de chaque modèle (modalité et données d'entraînement, scores, limites), import de poids |
+| Méthodes & TPs | traçabilité des méthodes et liste des corrections |
+
+## Démarrage rapide
+
+**En ligne, sans installation** : [medseg-studio.streamlit.app](https://medseg-studio.streamlit.app).
+Après une période d'inactivité, l'application met une trentaine de secondes à se réveiller.
+
+**En local**, avec Python **3.11 ou 3.12** (versions supportées par TensorFlow). Le script crée un
+environnement `.venv`, installe les dépendances au premier lancement, puis démarre l'application :
 
 | Système | Commande |
 |---|---|
 | Windows | double-cliquer sur `run.bat`, ou `.\run.bat` dans un terminal |
 | Linux / macOS | `./run.sh` |
 
-**Méthode manuelle** :
+**Installation manuelle** :
 
 ```bash
 python -m venv .venv
@@ -43,58 +120,61 @@ L'application s'ouvre sur http://localhost:8501 avec l'image `frame442` et sa v�
 | `python -m pytest -q` | tests unitaires (47) |
 | `python scripts/evaluate_dataset.py` | toutes les méthodes sur toutes les images annotées |
 
-### Dépannage
+## Résultats
 
-| Symptôme | Cause et solution |
-|---|---|
-| `ModuleNotFoundError: No module named 'cv2'` (ou `skimage`, `sklearn`…) | La commande `streamlit` lancée appartient à un autre Python que celui où les paquets sont installés. Lancer avec **`python -m streamlit run app/streamlit_app.py`** depuis le `.venv` (ce que fait `run.bat`). Dans VS Code : *Python: Select Interpreter* → `.venv`. L'application affiche aussi la commande d'installation exacte pour l'interpréteur utilisé. |
-| « TensorFlow n'est pas installé » dans l'application | `requirements-dl.txt` a échoué (souvent une version de Python non supportée) : utiliser Python 3.11 ou 3.12. Le reste de l'application fonctionne sans TensorFlow. |
-| Le port 8501 est occupé | `python -m streamlit run app/streamlit_app.py --server.port 8502` |
+`python scripts/evaluate_dataset.py` (prétraitement : médian 5×5 pour les méthodes classiques ;
+image brute pour le U-Net) :
 
-## Déploiement sur Streamlit Community Cloud
+| Domaine | Méthode | Type | n | Dice moyen ± σ | IoU moyen | HD95 médiane (px) | Temps moyen |
+|---|---|---|---|---|---|---|---|
+| Endoscopie HD (640x480) | Mean-Shift | Classique | 1 | 0.626 | 0.456 | 72.2 | 656 ms |
+| Endoscopie HD (640x480) | K-means | Classique | 1 | 0.550 | 0.379 | 210.5 | 975 ms |
+| Endoscopie HD (640x480) | Seuillage manuel | Classique | 1 | 0.347 | 0.210 | 114.1 | 20 ms |
+| Endoscopie HD (640x480) | Contour actif (Chan-Vese) | Classique | 1 | 0.182 | 0.100 | 271.2 | 5.24 s |
+| Endoscopie HD (640x480) | Seuillage d'Otsu | Classique | 1 | 0.181 | 0.099 | 270.8 | 29 ms |
+| Endoscopie HD (640x480) | Ligne de partage des eaux | Classique | 1 | 0.176 | 0.097 | 271.2 | 57 ms |
+| Endoscopie HD (640x480) | U-Net TP4 — 50 époques | Deep learning | 1 | 0.018 | 0.009 | 68.7 | 399 ms |
+| Endoscopie HD (640x480) | U-Net TP4 — 10 époques (effondré) | Deep learning | 1 | 0.000 | 0.000 | — | 1.00 s |
+| Endoscopie TP4 (256x256) | U-Net TP4 50 ép. (prédiction du notebook) | Référence TP4 | 10 | 0.788 ± 0.30 | 0.712 | 1.0 | — |
+| Endoscopie TP4 (256x256) | Contour actif (Chan-Vese) | Classique | 10 | 0.622 ± 0.31 | 0.516 | 2.2 | 1.05 s |
+| Endoscopie TP4 (256x256) | Ligne de partage des eaux | Classique | 10 | 0.614 ± 0.33 | 0.511 | 2.1 | 9 ms |
+| Endoscopie TP4 (256x256) | Seuillage d'Otsu | Classique | 10 | 0.610 ± 0.33 | 0.510 | 2.3 | 5 ms |
+| Endoscopie TP4 (256x256) | U-Net TP4 — 50 époques | Deep learning | 10 | 0.592 ± 0.37 | 0.504 | 1.0 | 176 ms |
+| Endoscopie TP4 (256x256) | K-means | Classique | 10 | 0.513 ± 0.44 | 0.450 | 5.5 | 278 ms |
+| Endoscopie TP4 (256x256) | Mean-Shift | Classique | 10 | 0.438 ± 0.38 | 0.350 | 11.3 | 1.38 s |
+| Endoscopie TP4 (256x256) | Seuillage manuel | Classique | 10 | 0.231 ± 0.28 | 0.160 | 27.5 | 5 ms |
+| Endoscopie TP4 (256x256) | U-Net TP4 — 10 époques (effondré) | Deep learning | 10 | 0.000 ± 0.00 | 0.000 | — | 158 ms |
 
-Le dépôt se déploie tel quel. Sur [share.streamlit.io](https://share.streamlit.io) → *Create app* :
+*Temps mesurés sur un CPU à 2 cœurs.*
 
-| Champ | Valeur |
-|---|---|
-| Repository | `ramydriwech/medseg-studio` |
-| Branch | `main` |
-| Main file path | `app/streamlit_app.py` |
-| App URL | `medseg-studio` → `medseg-studio.streamlit.app` (si le sous-domaine est libre) |
-| Advanced settings → Python version | **3.12** (3.10 à 3.13 possibles ; pas 3.14, non supporté par TensorFlow) |
+Dice moyen sur les frames du TP4, stratifié par taille de glotte :
 
-Community Cloud installe le fichier de dépendances situé à côté du point d'entrée,
-`app/requirements.txt`, avant celui de la racine. Ce fichier ajoute `tensorflow-cpu` (le cloud n'a
-pas de GPU ; wheel deux fois plus léger que `tensorflow`) aux dépendances de `requirements.txt`. Les
-installations locales (`run.bat`, `run.sh`) continuent d'utiliser les fichiers de la racine, où
-TensorFlow reste facultatif. Si vous ajoutez une dépendance, ajoutez-la **dans les deux fichiers**.
+| Méthode | Glotte > 300 px (6 images) | Glotte de 8 à 22 px (4 images) |
+|---|---|---|
+| U-Net TP4 50 ép., prédiction du notebook (images originales) | 0.922 | 0.586 |
+| U-Net TP4 50 ép., dans l'application (images reconstruites) | 0.869 | 0.178 |
+| Seuillage d'Otsu | 0.866 | 0.226 |
+| Ligne de partage des eaux | 0.864 | 0.238 |
+| Contour actif (Chan-Vese) | 0.862 | 0.263 |
+| K-means | 0.855 | 0.000 |
+| Mean-Shift | 0.731 | 0.000 |
+| Seuillage manuel | 0.385 | 0.000 |
 
-Le premier déploiement prend quelques minutes (TensorFlow). Ensuite, l'application démarre en
-une trentaine de secondes après une mise en veille, et utilise environ 620 Mo de mémoire avec
-TensorFlow et les deux U-Net. Les caches de résultats sont bornés, car ils sont partagés par
-tous les visiteurs.
+À retenir :
 
-## Utilisation
-
-Le panneau de gauche décrit la chaîne de traitement, dans l'ordre.
-
-1. **Image** : une image d'exemple (extraite des comptes rendus et notebooks des TPs) ou une
-   image importée (PNG, JPG, BMP, TIFF), avec un masque de vérité terrain facultatif.
-2. **Prétraitement** : les étapes s'appliquent dans l'ordre de sélection, et chaque paramètre a son curseur.
-3. **Segmentation conventionnelle** : choix des méthodes et de leurs paramètres. Le
-   *post-traitement commun* s'applique à l'identique à toutes les méthodes.
-4. **Deep learning** : choix des modèles et du seuil de décision. Par défaut, le modèle reçoit
-   l'image brute, comme à l'entraînement.
-
-| Onglet | Contenu |
-|---|---|
-| Image | image, vérité terrain superposée, métadonnées, histogramme (TP1) |
-| Prétraitement | image après chaque étape, plus l'effet mesuré : corrélation, EQM, PSNR et IMN (TP5) |
-| Segmentations | résultats côte à côte. Quatre affichages : superposition (transparence réglable), carte d'erreurs VP/FP/FN, masque binaire, régions avant post-traitement (TP3) ou carte de probabilité (DL) |
-| Comparaison | tableau Dice / IoU / précision / rappel / HD95 / Hausdorff / temps, graphiques, contours superposés (TP2), accord entre méthodes (TP3) |
-| Export | ZIP regroupant les masques PNG, `metrics.csv` et `config.json` (tous les paramètres) ; CSV ; masques individuels |
-| Modèles DL | fiche de chaque modèle (modalité et données d'entraînement, scores, limites), import de poids |
-| Méthodes & TPs | traçabilité des méthodes et liste des corrections |
+- **Dans le domaine d'entraînement (TP4)**, quand la glotte est visible, le U-Net (0,87 à 0,92) et
+  les méthodes classiques les plus simples (Otsu, watershed, Chan-Vese : environ 0,86) font jeu
+  égal. La glotte y est la structure la plus sombre d'une scène peu contrastée, et un seuil global
+  suffit. Le U-Net garde l'avantage sur les glottes de quelques pixels.
+- **Hors domaine (frame442)**, le U-Net échoue complètement (Dice 0,02) : entraîné sur une seule
+  vidéo en 256×256, il ne généralise pas à un autre patient ni à une autre résolution. Les méthodes
+  à deux classes échouent aussi (environ 0,18), car toute la moitié haute de la scène est sombre.
+  Seuls K-means et Mean-Shift, avec 3 classes ou plus, isolent la glotte (0,55 à 0,63), sans aucun
+  apprentissage.
+- Le modèle 10 époques illustre pourquoi l'accuracy est trompeuse : 99,5 % d'accuracy pour un
+  masque vide.
+- Ces résultats portent sur 11 images issues de 2 séquences. Ils illustrent les compromis entre
+  méthodes mais ne constituent pas une évaluation statistique.
 
 ## Méthodes et TP d'origine
 
@@ -163,67 +243,12 @@ Aucune image n'a été inventée : toutes proviennent des sources du projet
 `frame442` provient d'une autre séquence (autre patient, autre date, autre résolution) que le
 dataset du TP4. C'est le seul vrai test de généralisation disponible pour le U-Net.
 
-Si le dataset original du TP4 est disponible, on peut évaluer les méthodes sur les images d'origine :
+Le dataset original du TP4 (100 paires image / masque) se trouve dans `endoscopy_dataset/`. Pour
+évaluer les méthodes sur ces images d'origine plutôt que sur les figures reconstruites :
 
 ```bash
 python scripts/evaluate_dataset.py --pairs endoscopy_dataset/Orig endoscopy_dataset/Mask --domain "TP4 original"
 ```
-
-## Résultats de référence
-
-`python scripts/evaluate_dataset.py` (prétraitement : médian 5×5 pour les méthodes classiques ;
-image brute pour le U-Net) :
-
-| Domaine | Méthode | Type | n | Dice moyen ± σ | IoU moyen | HD95 médiane (px) | Temps moyen |
-|---|---|---|---|---|---|---|---|
-| Endoscopie HD (640x480) | Mean-Shift | Classique | 1 | 0.626 | 0.456 | 72.2 | 656 ms |
-| Endoscopie HD (640x480) | K-means | Classique | 1 | 0.550 | 0.379 | 210.5 | 975 ms |
-| Endoscopie HD (640x480) | Seuillage manuel | Classique | 1 | 0.347 | 0.210 | 114.1 | 20 ms |
-| Endoscopie HD (640x480) | Contour actif (Chan-Vese) | Classique | 1 | 0.182 | 0.100 | 271.2 | 5.24 s |
-| Endoscopie HD (640x480) | Seuillage d'Otsu | Classique | 1 | 0.181 | 0.099 | 270.8 | 29 ms |
-| Endoscopie HD (640x480) | Ligne de partage des eaux | Classique | 1 | 0.176 | 0.097 | 271.2 | 57 ms |
-| Endoscopie HD (640x480) | U-Net TP4 — 50 époques | Deep learning | 1 | 0.018 | 0.009 | 68.7 | 399 ms |
-| Endoscopie HD (640x480) | U-Net TP4 — 10 époques (effondré) | Deep learning | 1 | 0.000 | 0.000 | — | 1.00 s |
-| Endoscopie TP4 (256x256) | U-Net TP4 50 ép. (prédiction du notebook) | Référence TP4 | 10 | 0.788 ± 0.30 | 0.712 | 1.0 | — |
-| Endoscopie TP4 (256x256) | Contour actif (Chan-Vese) | Classique | 10 | 0.622 ± 0.31 | 0.516 | 2.2 | 1.05 s |
-| Endoscopie TP4 (256x256) | Ligne de partage des eaux | Classique | 10 | 0.614 ± 0.33 | 0.511 | 2.1 | 9 ms |
-| Endoscopie TP4 (256x256) | Seuillage d'Otsu | Classique | 10 | 0.610 ± 0.33 | 0.510 | 2.3 | 5 ms |
-| Endoscopie TP4 (256x256) | U-Net TP4 — 50 époques | Deep learning | 10 | 0.592 ± 0.37 | 0.504 | 1.0 | 176 ms |
-| Endoscopie TP4 (256x256) | K-means | Classique | 10 | 0.513 ± 0.44 | 0.450 | 5.5 | 278 ms |
-| Endoscopie TP4 (256x256) | Mean-Shift | Classique | 10 | 0.438 ± 0.38 | 0.350 | 11.3 | 1.38 s |
-| Endoscopie TP4 (256x256) | Seuillage manuel | Classique | 10 | 0.231 ± 0.28 | 0.160 | 27.5 | 5 ms |
-| Endoscopie TP4 (256x256) | U-Net TP4 — 10 époques (effondré) | Deep learning | 10 | 0.000 ± 0.00 | 0.000 | — | 158 ms |
-
-*Temps mesurés sur un CPU à 2 cœurs.*
-
-Dice moyen sur les frames du TP4, stratifié par taille de glotte :
-
-| Méthode | Glotte > 300 px (6 images) | Glotte de 8 à 22 px (4 images) |
-|---|---|---|
-| U-Net TP4 50 ép., prédiction du notebook (images originales) | 0.922 | 0.586 |
-| U-Net TP4 50 ép., dans l'application (images reconstruites) | 0.869 | 0.178 |
-| Seuillage d'Otsu | 0.866 | 0.226 |
-| Ligne de partage des eaux | 0.864 | 0.238 |
-| Contour actif (Chan-Vese) | 0.862 | 0.263 |
-| K-means | 0.855 | 0.000 |
-| Mean-Shift | 0.731 | 0.000 |
-| Seuillage manuel | 0.385 | 0.000 |
-
-À retenir :
-
-- **Dans le domaine d'entraînement (TP4)**, quand la glotte est visible, le U-Net (0,87 à 0,92) et
-  les méthodes classiques les plus simples (Otsu, watershed, Chan-Vese : environ 0,86) font jeu
-  égal. La glotte y est la structure la plus sombre d'une scène peu contrastée, et un seuil global
-  suffit. Le U-Net garde l'avantage sur les glottes de quelques pixels.
-- **Hors domaine (frame442)**, le U-Net échoue complètement (Dice 0,02) : entraîné sur une seule
-  vidéo en 256×256, il ne généralise pas à un autre patient ni à une autre résolution. Les méthodes
-  à deux classes échouent aussi (environ 0,18), car toute la moitié haute de la scène est sombre.
-  Seuls K-means et Mean-Shift, avec 3 classes ou plus, isolent la glotte (0,55 à 0,63), sans aucun
-  apprentissage.
-- Le modèle 10 époques illustre pourquoi l'accuracy est trompeuse : 99,5 % d'accuracy pour un
-  masque vide.
-- Ces résultats portent sur 11 images issues de 2 séquences. Ils illustrent les compromis entre
-  méthodes mais ne constituent pas une évaluation statistique.
 
 ## Architecture
 
@@ -232,7 +257,6 @@ medseg-studio/
 ├── run.bat / run.sh            installation (1re fois) + lancement
 ├── requirements.txt            dépendances (cœur, interface, tests)
 ├── requirements-dl.txt         TensorFlow (facultatif)
-├── CLAUDE.md                   instructions pour Claude Code
 ├── app/                        interface Streamlit, sans logique de traitement
 │   ├── streamlit_app.py        mise en page, onglets, vérification des dépendances
 │   ├── components.py           widgets générés depuis le registre, cache, graphiques, en-tête
@@ -253,23 +277,62 @@ medseg-studio/
 │   └── samples.py              catalogue des images d'exemple
 ├── models/                     un dossier par modèle : model_card.json + poids
 ├── data/samples/               images d'exemple + catalog.json
+├── endoscopy_dataset/          dataset original du TP4 (Orig/, Mask/)
 ├── scripts/                    extract_samples.py, train_unet_tp4.py, evaluate_dataset.py
-├── results/                    sorties de evaluate_dataset.py
+├── docs/                       démo (GIF, MP4) et captures d'écran du README
+├── results/                    sorties de evaluate_dataset.py (générées, non versionnées)
 └── tests/                      tests unitaires (pytest)
 ```
 
 Les conventions suivantes valent dans tout le code. Les images sont en `uint8`, gris `(H, W)` ou
 RGB `(H, W, 3)`, et la conversion depuis le BGR d'OpenCV n'a lieu qu'une fois, dans `io`. Les
 masques sont des booléens `(H, W)`. Chaque méthode est déclarée une seule fois dans
-`registry.py` : l'interface en génère les curseurs et le tableau ci-dessus en reprend les
+`registry.py` : l'interface en génère les curseurs et le tableau des méthodes en reprend les
 informations.
+
+## Déploiement sur Streamlit Community Cloud
+
+Le dépôt se déploie tel quel. Sur [share.streamlit.io](https://share.streamlit.io) → *Create app* :
+
+| Champ | Valeur |
+|---|---|
+| Repository | `ramydriwech/medseg-studio` |
+| Branch | `main` |
+| Main file path | `app/streamlit_app.py` |
+| App URL | `medseg-studio` → `medseg-studio.streamlit.app` (si le sous-domaine est libre) |
+| Advanced settings → Python version | **3.12** (3.10 à 3.13 possibles ; pas 3.14, non supporté par TensorFlow) |
+
+Community Cloud installe le fichier de dépendances situé à côté du point d'entrée,
+`app/requirements.txt`, avant celui de la racine. Ce fichier ajoute `tensorflow-cpu` (le cloud n'a
+pas de GPU ; wheel deux fois plus léger que `tensorflow`) aux dépendances de `requirements.txt`. Les
+installations locales (`run.bat`, `run.sh`) continuent d'utiliser les fichiers de la racine, où
+TensorFlow reste facultatif. Si vous ajoutez une dépendance, ajoutez-la **dans les deux fichiers**.
+
+Le premier déploiement prend quelques minutes (TensorFlow). Ensuite, l'application démarre en
+une trentaine de secondes après une mise en veille, et utilise environ 620 Mo de mémoire avec
+TensorFlow et les deux U-Net. Les caches de résultats sont bornés, car ils sont partagés par
+tous les visiteurs.
+
+## Dépannage
+
+| Symptôme | Cause et solution |
+|---|---|
+| `ModuleNotFoundError: No module named 'cv2'` (ou `skimage`, `sklearn`…) | La commande `streamlit` lancée appartient à un autre Python que celui où les paquets sont installés. Lancer avec **`python -m streamlit run app/streamlit_app.py`** depuis le `.venv` (ce que fait `run.bat`). Dans VS Code : *Python: Select Interpreter* → `.venv`. L'application affiche aussi la commande d'installation exacte pour l'interpréteur utilisé. |
+| « TensorFlow n'est pas installé » dans l'application | `requirements-dl.txt` a échoué (souvent une version de Python non supportée) : utiliser Python 3.11 ou 3.12. Le reste de l'application fonctionne sans TensorFlow. |
+| Le port 8501 est occupé | `python -m streamlit run app/streamlit_app.py --server.port 8502` |
 
 ## Limites connues
 
 - Les formats DICOM et NIfTI ne sont pas pris en charge : aucun TP ne les utilise, conformément à
   la règle du projet. Le module `io` est prévu pour les ajouter.
-- Les images du TP4 sont reconstruites depuis les figures du notebook : utiliser le dataset original
-  pour des chiffres définitifs.
+- Les images du TP4 intégrées aux exemples sont reconstruites depuis les figures du notebook :
+  utiliser `endoscopy_dataset/` pour des chiffres définitifs.
 - Mean-Shift ajuste ses modes sur un sous-échantillon de pixels (5 000 par défaut, 0 = tous comme
   au TP3) pour rester sous la seconde.
 - Les temps affichés sont ceux du premier calcul, car les résultats sont mis en cache.
+
+---
+
+<div align="center">
+<sub>Mini-projet de l'atelier <i>Applications en imagerie médicale</i> · SUP'COM · 2026-2027</sub>
+</div>

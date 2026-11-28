@@ -117,13 +117,16 @@ def metrics_table_view(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
     if "Dice" in view:
         view = view.sort_values("Dice", ascending=False, kind="stable")
     view = view.reset_index()  # displayed with hide_index=True
+    if "Temps (s)" in view:
+        # NaN (time not measured, e.g. the saved TP4 prediction) would be displayed as "None"
+        view["Temps (s)"] = view["Temps (s)"].map(fmt_seconds)
     config: dict[str, Any] = {
-        "Méthode": st.column_config.TextColumn("Méthode", width="medium", pinned=True),
+        "Méthode": st.column_config.TextColumn("Méthode", width=245, pinned=True),
         "Type": st.column_config.TextColumn("Type"),
         "HD95 (px)": st.column_config.NumberColumn("HD95 (px)", format="%.1f", help="Plus bas = meilleur"),
         "Hausdorff (px)": st.column_config.NumberColumn("Hausdorff (px)", format="%.1f", help="Plus bas = meilleur"),
         "Aire (px)": st.column_config.NumberColumn("Aire (px)", format="%d"),
-        "Temps (s)": st.column_config.NumberColumn("Temps", format="%.3f s"),
+        "Temps (s)": st.column_config.TextColumn("Temps"),
     }
     for c in SCORE_COLUMNS:
         config[c] = st.column_config.ProgressColumn(c, format="%.3f", min_value=0.0, max_value=1.0,
@@ -189,6 +192,10 @@ TYPE_COLORS = alt.Scale(
     domain=["Classique", "Deep learning", "Référence TP4"],
     range=["#3B6EA8", "#E4572E", "#8E6BBF"],
 )
+TYPE_LEGEND = "&nbsp;&nbsp;".join(
+    f"<span style='color:{c};font-size:1.1em'>■</span> {t}"
+    for t, c in zip(TYPE_COLORS.domain, TYPE_COLORS.range)
+)
 
 
 def bar_chart(df: pd.DataFrame, column: str, title: str, fmt: str = ".3f", ascending: bool = False) -> alt.Chart:
@@ -204,7 +211,8 @@ def bar_chart(df: pd.DataFrame, column: str, title: str, fmt: str = ".3f", ascen
         x=alt.X(f"{column}:Q", title=title),
     )
     bars = base.mark_bar(cornerRadiusEnd=4).encode(
-        color=alt.Color("Type:N", scale=TYPE_COLORS, legend=alt.Legend(orient="bottom", title=None)),
+        # no per-chart legend (it was clipped in narrow columns): see TYPE_LEGEND above the charts
+        color=alt.Color("Type:N", scale=TYPE_COLORS, legend=None),
         tooltip=["Méthode", "Type", alt.Tooltip(f"{column}:Q", format=fmt)],
     )
     labels = base.mark_text(align="left", dx=4, fontSize=11).encode(text=alt.Text(f"{column}:Q", format=fmt))
